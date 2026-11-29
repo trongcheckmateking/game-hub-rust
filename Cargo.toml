@@ -1,11 +1,12 @@
 [package]
 name = "game-hub"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2021"
 description = "An offline, same-screen arcade for one to four players"
 publish = false
 
 [dependencies]
+cozy-chess = "=0.3.4"
 macroquad = { version = "=0.4.14", features = ["audio"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

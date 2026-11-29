@@ -42,7 +42,39 @@ const path=require('path');
      throw Error('Canvas or touch controls clipped: '+JSON.stringify(layout));
  }
  await page.screenshot({path:'target/hockey-'+(mobile?'mobile':'web')+'.png'});
+ // Follow the actual catalog pages on both desktop and a touch viewport.
+ async function backToCatalog(){
+   await page.locator('#pause').click();await scene('paused');
+   await click(498,495);await scene('hub');
+ }
+ async function openGame(id,card,nextPage=false,modeX=0){
+   await backToCatalog();
+   if(nextPage)await click(987,640);
+   await click(card,354);await scene('tutorial');
+   await page.waitForFunction(v=>document.querySelector('#glcanvas').dataset.game===v,id);
+   if(modeX)await click(modeX,127);
+   await click(153,621);await scene('playing');
+ }
+ async function snap(id){
+   await page.waitForTimeout(190);
+   await page.screenshot({path:'target/'+id+'-'+(mobile?'mobile':'web')+'.png'});
+ }
+ const field=(x,y)=>click(80+x,107+y);
+ await openGame('tank',908);
+ if(mobile)await page.locator('.p0 button').filter({hasText:/^A$/}).tap();
+ else{await page.keyboard.down('KeyF');await page.waitForTimeout(490);await page.keyboard.up('KeyF');}
+ await snap('tank');
+ await openGame('chess',200,true);
+ await field(488,414);await field(488,295); // e2-e4
+ await page.waitForTimeout(650);await snap('chess');
+ await openGame('xiangqi',553);
+ await field(469,362);await field(469,314); // central soldier across one intersection
+ await page.waitForTimeout(650);await snap('xiangqi');
+ await openGame('horses',908,false,825); // 3P
+ await field(770,385);await page.waitForTimeout(430);await snap('horses');
+ await openGame('market',200,true,898); // 4P
+ await field(735,411);await page.waitForTimeout(1000);await field(735,411);await snap('market');
  if(errors.length)throw Error('Runtime errors during play: '+errors.join(', '));
- console.log('offline',mobile?'mobile':'desktop','Ur 1P, stones 3P, Air Hockey 2P, pause, privacy passed',issues);
+ console.log('offline',mobile?'mobile':'desktop','Ur, stones, hockey, tank, chess, xiangqi, horses, market, pause and privacy passed',issues);
  }finally{await b.close();}
 })().catch(e=>{console.error(e.message);process.exitCode=1;});

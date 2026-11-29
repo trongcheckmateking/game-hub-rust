@@ -7,6 +7,7 @@ extern "C" {
     fn hub_buttons(player: usize) -> u32;
     fn hub_edges(player: usize) -> u32;
     fn hub_pad_count() -> usize;
+    fn hub_title(id: *const u8, id_len: usize, title: *const u8, title_len: usize);
     fn hub_scene(scene: u32, players: usize, en: bool);
 }
 pub fn read(slot: u32) -> io::Result<Option<Vec<u8>>> {
@@ -38,5 +39,11 @@ pub fn pads() -> usize {
 pub fn scene(s: u32, n: usize, en: bool) {
     unsafe {
         hub_scene(s, n, en);
+    }
+}
+
+pub fn title(id: &str, title: &str) {
+    unsafe {
+        hub_title(id.as_ptr(), id.len(), title.as_ptr(), title.len());
     }
 }

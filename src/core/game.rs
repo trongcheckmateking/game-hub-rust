@@ -47,6 +47,7 @@ impl Round {
 pub trait MiniGame {
     fn init(&mut self, num_players: usize, config: Config);
     fn handle_input(&mut self, players: &[PlayerFrame]);
+    fn pointer(&mut self, _position: macroquad::prelude::Vec2) {}
     fn update(&mut self, dt: f32);
     fn render(&self);
     fn render_interpolated(&self, _alpha: f32) {

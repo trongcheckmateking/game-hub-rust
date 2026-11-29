@@ -4,6 +4,11 @@ Arcade offline cho **1–4 người** trên cùng một máy. Chọn số ngư�
 
 | Game | Thời kỳ trong hub | Số người | Kiểu chơi |
 |---|---|---|---|
+| Xe tăng · Hẻm Đồng | Hiện đại | 2–4 | Đấu xe tăng nhìn từ trên xuống, nấp tường, ghi 5 điểm hoặc dẫn đầu sau 90 giây. |
+| Cờ vua | Cổ điển | 1–2 | Đấu máy cơ bản hoặc cùng bàn. Có nhập thành, bắt tốt qua đường và chọn quân phong cấp. |
+| Cờ tướng | Dân gian | 1–2 | Xe, pháo, mã, qua sông và cung tướng. Bên hết nước hợp lệ thua. |
+| Cờ cá ngựa | Dân gian | 2–4 | Bốn ngựa mỗi màu, đường chung 40 ô, gieo 6 để xuất chuồng và gieo vừa đủ để về đích. |
+| Cờ tỉ phú · Phố Hội | Hiện đại | 2–4 | Mua tiệm, nâng cấp hai bậc và thu thuê. Sau 12 lượt mỗi người, so tài sản. |
 | Air Hockey | Cổ điển | 2 | Di chuyển tay gạt trong nửa sân, đẩy đĩa qua khe thành. Đội ghi 5 bàn trước thắng. |
 | Ur Sprint | Cổ đại | 1–2 | Đua 3 quân, tung hạt, bắt quân và tận dụng ô hoa. Solo đấu máy. |
 | Bốc sỏi | Dân gian | 1–4 | Lấy 1–3 viên mỗi lượt. Người lấy viên cuối thắng. Solo đấu máy. |
@@ -18,9 +23,13 @@ Arcade offline cho **1–4 người** trên cùng một máy. Chọn số ngư�
 
 Ur Sprint là biến thể rút gọn do dự án thiết kế, lấy cảm hứng từ bàn cờ Ur của Lưỡng Hà. Nhãn thời kỳ giúp tìm nguồn cảm hứng hoặc phong cách trò chơi. Luật mỗi bản có trong tutorial.
 
-## Bản 0.3
+## Bản 0.4
 
-Bộ sưu tập có 11 trò. Mỗi thẻ có ảnh vẽ riêng nhúng trong game. Thẻ nhấc nhẹ khi chọn bằng chuột hoặc tay cầm. Air Hockey và Pong nội suy vị trí giữa các tick vật lý. Snake Duel chuyển động giữa các ô trong khi luật va chạm vẫn theo ô. Toàn bộ hiệu ứng hoạt động offline.
+Năm trò mới có ảnh bìa và nhạc riêng. Game bàn cờ hỗ trợ chạm quân trực tiếp, bàn phím và tay cầm. Cờ vua sử dụng thư viện Rust [cozy-chess](https://github.com/analog-hors/cozy-chess) để sinh nước hợp lệ. Phong cấp cho phép chọn hậu, xe, tượng hoặc mã. Hub tự hòa khi thế cờ lặp 3 lần hoặc đủ 50 nước mỗi bên không bắt quân và không đi tốt. Cờ tướng dùng luật hòa đơn giản của hub ở lần lặp thế thứ ba hoặc sau 120 lượt liên tiếp không bắt quân / tiến binh. Hai bàn có chế độ đấu máy cơ bản. Cờ cá ngựa dùng đường đua 40 ô và làn nhà riêng. Phố Hội là trò mua bán cửa tiệm do dự án thiết kế, dùng xu trong ván.
+
+## Giao diện và chuyển động
+
+Bộ sưu tập có 16 trò. Mỗi thẻ có ảnh vẽ riêng nhúng trong game. Thẻ nhấc nhẹ khi chọn bằng chuột hoặc tay cầm. Air Hockey và Pong nội suy vị trí giữa các tick vật lý. Snake Duel chuyển động giữa các ô trong khi luật va chạm vẫn theo ô. Toàn bộ hiệu ứng hoạt động offline.
 
 ## Web và Android
 
@@ -100,7 +109,7 @@ game-hub-rust/
 │   ├── games/
 │   │   ├── mod.rs               Registry, metadata, factory
 │   │   ├── table.rs             Hàm vẽ dùng chung cho nhóm trò bàn cờ
-│   │   └── <game>/mod.rs        Mười một module game trong bảng danh mục phía trên
+│   │   └── <game>/mod.rs        Các module game trong bảng danh mục phía trên
 │   └── ui/                      Lobby, widgets, cài đặt, vòng lặp scene
 ├── assets/                      Ảnh, font, WAV nhúng sẵn
 ├── data/                        Ví dụ dữ liệu ở trạng thái ban đầu

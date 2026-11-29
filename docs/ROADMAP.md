@@ -1,6 +1,6 @@
 # Danh mục 36 trò
 
-Bản hiện tại có **11 trò**. Ngoài 3 trò Phase 1, Air Hockey (#5), Caro (#7) và Neon Hill (#32) đã triển khai sớm. Năm trò ngoài danh sách 36 là Ur Sprint, Bốc sỏi, 15 Tiles, Echo Steps và Beacon Rush. Các mốc dưới đây là phân bổ ban đầu.
+Bản 0.4 có **16 trò**. Từ danh mục gốc đã có Pong, Snake Duel, Fuse Yard, xe tăng (#3), Air Hockey (#5), Caro (#7), Phố Hội (#27), Neon Hill (#32) và cờ cá ngựa (#35). Bảy trò bổ sung là Ur Sprint, Bốc sỏi, 15 Tiles, Echo Steps, Beacon Rush, cờ vua và cờ tướng. Mục #33 vẫn dành cho biến thể xe tăng sinh tồn.
 
 Phase 1 có 3 trò. Phase 2 bổ sung 10 trò gồm các game cổ điển và hai biến thể 3P. Phase 3 bổ sung 23 trò, Party theo chuỗi, thành tích theo game và tinh chỉnh giao diện. Số ID giữ nguyên theo đề bài.
 

@@ -1,15 +1,21 @@
 pub mod air_hockey;
 pub mod beacon;
 pub mod caro;
+pub mod chess;
+mod duel;
 pub mod echo;
 pub mod fuse_yard;
 pub mod hill;
+pub mod horses;
+pub mod market;
 pub mod pong;
 pub mod snake;
 pub mod stones;
 mod table;
+pub mod tank;
 pub mod tiles;
 pub mod ur;
+pub mod xiangqi;
 use macroquad::prelude::Color;
 pub fn color(slot: usize) -> Color {
     Color::from_hex([0xadf56e, 0x79bdff, 0xff927e, 0xffdb74][slot])
@@ -152,5 +158,40 @@ pub const CATALOG: &[Entry] = &[
               "First to five goals wins."],
         ],
         factory: || Box::new(air_hockey::AirHockey::default()),
+    },
+    Entry {
+        id: "tank", title: "Xe tăng · Hẻm Đồng", modes: &[2, 3, 4], era: Era::Modern, difficulty: 1,
+        art: include_bytes!("../../assets/art/tank.png"),
+        music: include_bytes!("../../assets/audio/tank.wav"),
+        rules: [&["Bốn hướng để lái và ngắm. Giữ A để bắn, giữ B để khóa hướng nòng.", "Tường chặn xe và đạn. Trúng đối thủ được 1 điểm. Xe hồi sinh có khiên ngắn.", "Đạt 5 điểm hoặc dẫn đầu khi hết 90 giây để thắng. Đồng điểm thì hòa."], &["Steer and aim with directions. Hold A to fire, B to strafe with aim locked.", "Cover blocks both cars and shots. A hit scores 1. Respawning grants a brief shield.", "First to 5 or the leader at 90 seconds wins. Tied leaders draw."]],
+        factory: || Box::new(tank::Tanks::default()),
+    },
+    Entry {
+        id: "chess", title: "Cờ vua", modes: &[1, 2], era: Era::Classic, difficulty: 2,
+        art: include_bytes!("../../assets/art/chess.png"),
+        music: include_bytes!("../../assets/audio/chess.wav"),
+        rules: [&["Trắng đi trước. Chạm quân rồi chạm ô đích, hoặc dùng hướng và A. B để hủy.", "Chiếu hết để thắng. Có nhập thành, bắt tốt qua đường, và chọn một trong bốn quân phong cấp.", "1P đấu máy cơ bản. Hub tự hòa khi lặp thế 3 lần, 50 nước mỗi bên không bắt/đi tốt, hoặc hết nước không bị chiếu."], &["White moves first. Tap a piece then a target, or use directions and A. B cancels.", "Checkmate wins. Castling, en passant and four promotion choices are supported.", "Solo has a beginner CPU. Threefold repetition, 50 quiet move pairs, and stalemate draw automatically."]],
+        factory: || Box::new(chess::Chess::default()),
+    },
+    Entry {
+        id: "xiangqi", title: "Cờ tướng", modes: &[1, 2], era: Era::Traditional, difficulty: 2,
+        art: include_bytes!("../../assets/art/xiangqi.png"),
+        music: include_bytes!("../../assets/audio/xiangqi.wav"),
+        rules: [&["Đỏ đi trước. Chạm quân và giao điểm, hoặc dùng hướng và A. B để hủy.", "Mã bị cản chân, pháo ăn qua một ngòi. Tượng ở bên sông nhà, hai tướng không được đối mặt.", "Bên hết nước đi thua. 1P đấu máy cơ bản. Luật hub: hòa sau 3 lần lặp thế hoặc 120 lượt không bắt / tiến binh."], &["Red moves first. Tap a piece and destination or use directions and A. B cancels.", "Horse legs can be blocked. Cannons capture over one screen. Generals cannot face.", "No legal move loses. Solo has a beginner CPU. House draw at 3 repeats or 120 plies without a capture / forward soldier move."]],
+        factory: || Box::new(xiangqi::Xiangqi::default()),
+    },
+    Entry {
+        id: "horses", title: "Cờ cá ngựa", modes: &[2, 3, 4], era: Era::Traditional, difficulty: 1,
+        art: include_bytes!("../../assets/art/horses.png"),
+        music: include_bytes!("../../assets/audio/horses.wav"),
+        rules: [&["A để gieo. Gieo 6 được xuất chuồng hoặc đi, rồi thêm lượt. Chọn ngựa bằng hướng và A hoặc chạm.", "Đi đủ số bước, không vượt quân chắn. Đáp lên ngựa đối thủ để đá về chuồng.", "Bản đường đua 40 ô: vào làn nhà, gieo vừa đủ để về đích. Đưa đủ 4 ngựa về trước để thắng."], &["A rolls. A six can launch or move a horse and gives another turn. Select with directions and A or tap.", "Move the full roll without passing a horse. Landing on an opponent sends it back.", "This 40-space course has private home lanes and an exact finish. Bring all four horses home first."]],
+        factory: || Box::new(horses::Horses::default()),
+    },
+    Entry {
+        id: "market", title: "Cờ tỉ phú · Phố Hội", modes: &[2, 3, 4], era: Era::Modern, difficulty: 2,
+        art: include_bytes!("../../assets/art/market.png"),
+        music: include_bytes!("../../assets/audio/market.wav"),
+        rules: [&["A hoặc chạm để gieo. A mua cửa tiệm chưa có chủ hoặc nâng cấp tiệm của mình, B bỏ qua.", "Qua Bến nhận 45 xu. Ghé tiệm đối thủ trả thuê. Hội chợ cho xu, ô phí thu 35 xu.", "Thiếu tiền trả thì phá sản. Người cuối còn lại thắng, hoặc so tiền và giá trị tiệm sau 12 lượt mỗi người."], &["A or tap to roll. A buys an available shop or upgrades your own. B passes.", "Passing the port pays 45. Pay rent at rival shops, earn at fairs, pay 35 on fee spaces.", "Unable to pay means bankruptcy. Last solvent player wins, or compare cash and property after 12 turns each."]],
+        factory: || Box::new(market::Market::default()),
     },
 ];

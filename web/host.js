@@ -55,7 +55,7 @@
   }
   function syncScene(id,n,en) {
     const name=sceneNames[id];if(name===lastScene&&n===lastParty&&en===lastLang)return;
-    if(name!==lastScene){active.clear();edges.fill(0);}
+    if(name!==lastScene){active.clear();edges.fill(0);if(name==='hub'){canvas.setAttribute('aria-label','GAME HUB');delete canvas.dataset.game;}}
     if(n!==lastParty)makePads(n);
     lastScene=name;lastParty=n;lastLang=en;document.body.dataset.scene=name;
     document.body.dataset.players=String(n);panel.hidden=name!=='playing';pause.hidden=!['playing','paused'].includes(name);
@@ -69,6 +69,11 @@
       if(!document.fullscreenEnabled || Boolean(document.fullscreenElement)===Boolean(want))return;
       const request=want?document.documentElement.requestFullscreen():document.exitFullscreen();
       request?.catch(()=>{});
+    },
+    hub_title(id,len,title,titleLen){
+      const name=decoder.decode(new Uint8Array(wasm_memory.buffer,title,titleLen));
+      canvas.setAttribute('aria-label',name);
+      canvas.dataset.game=decoder.decode(new Uint8Array(wasm_memory.buffer,id,len));
     },
     hub_buttons:buttons,hub_pad_count:()=>connected,
     hub_edges(p){const n=edges[p];edges[p]=0;return n;},hub_scene:syncScene,

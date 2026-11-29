@@ -137,6 +137,8 @@ pub async fn run() {
         match scene {
             Scene::Hub => match lobby.show(font, &mut nav, &art, &saves.highscores, en) {
                 LobbyAction::Choose(i, players) => {
+                    #[cfg(target_arch = "wasm32")]
+                    crate::platform::web::title(CATALOG[i].id, CATALOG[i].title);
                     idx = i;
                     n = players;
                     scene = Scene::Tutorial;
@@ -253,6 +255,9 @@ pub async fn run() {
                     devices.clear();
                 }
                 if scene == Scene::Playing {
+                    if is_mouse_button_pressed(MouseButton::Left) {
+                        game.pointer(draw::pointer() - vec2(80., 107.));
+                    }
                     for _ in 0..clock.ticks(get_frame_time()) {
                         game.handle_input(&devices.take()[..n]);
                         game.update(STEP);
