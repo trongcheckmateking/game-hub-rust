@@ -11,11 +11,12 @@ enum Man {
     Soldier,
 }
 use Man::*;
-type Army = [Option<(usize, Man)>; 90];
+// A snapshot stores 90 two-byte squares, including empty squares.
+type Army = [Option<(u8, Man)>; 90];
 pub struct RiverBoard {
     cells: Army,
-    actor: usize,
-    history: Vec<(Army, usize)>,
+    actor: u8,
+    history: Vec<(Army, u8)>,
 }
 impl Default for RiverBoard {
     fn default() -> Self {
@@ -96,14 +97,30 @@ impl RiverBoard {
             }
         }
     }
-    fn attacked(b: &Army, side: usize) -> bool {
-        let king = b
+    fn general(&self) -> usize {
+        self.cells
             .iter()
-            .position(|m| *m == Some((side, General)))
-            .expect("general on board");
-        b.iter()
-            .enumerate()
-            .any(|(i, m)| m.is_some_and(|(p, _)| p != side) && Self::reaches(b, i, king))
+            .position(|m| *m == Some((self.actor, General)))
+            .expect("general on board")
+    }
+    fn opponents(&self) -> u128 {
+        self.cells.iter().enumerate().fold(0, |mask, (i, square)| {
+            if square.is_some_and(|(owner, _)| owner != self.actor) {
+                mask | (1u128 << i)
+            } else {
+                mask
+            }
+        })
+    }
+    fn attacked(b: &Army, general: usize, mut opponents: u128) -> bool {
+        while opponents != 0 {
+            let from = opponents.trailing_zeros() as usize;
+            if Self::reaches(b, from, general) {
+                return true;
+            }
+            opponents &= opponents - 1;
+        }
+        false
     }
 }
 impl Position for RiverBoard {
@@ -111,13 +128,16 @@ impl Position for RiverBoard {
     const HEIGHT: usize = 10;
     const RIVER: bool = true;
     fn actor(&self) -> usize {
-        self.actor
+        self.actor as usize
     }
     fn stone(&self, at: usize) -> Option<(usize, usize)> {
-        self.cells[at].map(|(p, k)| (p, k as usize))
+        self.cells[at].map(|(p, k)| (p as usize, k as usize))
     }
     fn legal(&self) -> Vec<Step> {
         let mut moves = Vec::with_capacity(48);
+        let general = self.general();
+        let opponents = self.opponents();
+        let mut trial = self.cells;
         for (from, src) in self.cells.iter().enumerate() {
             if !src.is_some_and(|(p, _)| p == self.actor) {
                 continue;
@@ -128,11 +148,14 @@ impl Position for RiverBoard {
                 {
                     continue;
                 }
-                let mut trial = self.cells;
+                let captured = trial[to];
                 trial[to] = trial[from].take();
-                if !Self::attacked(&trial, self.actor) {
+                let king = if from == general { to } else { general };
+                if !Self::attacked(&trial, king, opponents & !(1u128 << to)) {
                     moves.push(Step::new(from, to));
                 }
+                trial[from] = trial[to];
+                trial[to] = captured;
             }
         }
         moves
@@ -148,7 +171,7 @@ impl Position for RiverBoard {
         self.history.push((self.cells, self.actor));
     }
     fn check(&self) -> bool {
-        Self::attacked(&self.cells, self.actor)
+        Self::attacked(&self.cells, self.general(), self.opponents())
     }
     fn draw(&self) -> bool {
         self.history
@@ -166,6 +189,50 @@ impl Position for RiverBoard {
 #[cfg(test)]
 mod tests {
     use super::*;
+    // Reference search deliberately copies each candidate and scans every square.
+    fn reference(board: &RiverBoard) -> Vec<Step> {
+        let mut result = Vec::new();
+        for from in 0..90 {
+            if !board.cells[from].is_some_and(|(p, _)| p == board.actor) {
+                continue;
+            }
+            for to in 0..90 {
+                if board.cells[to] == Some((1 - board.actor, General))
+                    || !RiverBoard::reaches(&board.cells, from, to)
+                {
+                    continue;
+                }
+                let mut cells = board.cells;
+                cells[to] = cells[from].take();
+                let king = cells
+                    .iter()
+                    .position(|v| *v == Some((board.actor, General)))
+                    .unwrap();
+                if !(0..90).any(|i| {
+                    cells[i].is_some_and(|(p, _)| p != board.actor)
+                        && RiverBoard::reaches(&cells, i, king)
+                }) {
+                    result.push(Step::new(from, to));
+                }
+            }
+        }
+        result
+    }
+    #[test]
+    fn move_generation_agrees_with_reference_on_seeded_games() {
+        use crate::core::game::next_random;
+        for mut seed in [7, 31, 59, 97] {
+            let mut board = RiverBoard::default();
+            for _ in 0..80 {
+                let moves = board.legal();
+                assert_eq!(moves, reference(&board));
+                if moves.is_empty() || board.draw() {
+                    break;
+                }
+                board.apply(moves[next_random(&mut seed) % moves.len()]);
+            }
+        }
+    }
     #[test]
     fn initial_position_has_44_legal_moves() {
         assert_eq!(RiverBoard::default().legal().len(), 44);
@@ -189,8 +256,10 @@ mod tests {
     }
     #[test]
     fn cannot_expose_facing_generals() {
-        let mut g = RiverBoard::default();
-        g.cells = [None; 90];
+        let mut g = RiverBoard {
+            cells: [None; 90],
+            ..Default::default()
+        };
         g.cells[85] = Some((0, General));
         g.cells[4] = Some((1, General));
         g.cells[49] = Some((0, Chariot));

@@ -24,6 +24,7 @@ pub enum LobbyAction {
     None,
     Settings,
     Choose(usize, usize),
+    #[cfg(not(target_arch = "wasm32"))]
     Quit,
 }
 impl Lobby {

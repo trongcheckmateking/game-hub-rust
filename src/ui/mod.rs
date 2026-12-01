@@ -59,6 +59,7 @@ pub async fn run() {
     let mut lobby = Lobby::default();
     let mut transition = 0.0_f32;
     let mut notice = String::new();
+    let mut prepared_fonts = [false; 2];
     loop {
         #[cfg(target_arch = "wasm32")]
         crate::platform::web::scene(
@@ -77,6 +78,11 @@ pub async fn run() {
         let en = saves.settings.english;
         let lang = |v, e| bi(en, v, e);
         let font = if saves.settings.retro { &mono } else { &normal };
+        let theme = usize::from(saves.settings.retro);
+        if !prepared_fonts[theme] {
+            draw::prepare_font(font);
+            prepared_fonts[theme] = true;
+        }
         let captured = (scene == Scene::Settings && prefs.capturing())
             || (scene == Scene::Hub && lobby.editing);
         devices.poll(n, &saves.settings.keys);
@@ -147,6 +153,7 @@ pub async fn run() {
                     return_to = Scene::Hub;
                     scene = Scene::Settings;
                 }
+                #[cfg(not(target_arch = "wasm32"))]
                 LobbyAction::Quit => break,
                 LobbyAction::None => {}
             },

@@ -1,15 +1,15 @@
 use super::input::{can_bind, Bindings};
 #[cfg(not(target_arch = "wasm32"))]
 use directories::ProjectDirs;
-use serde::{de::DeserializeOwned, Deserialize, Serialize};
-use std::{
-    collections::BTreeMap,
-    fs,
-    io::{self, Write},
-    path::{Path, PathBuf},
-};
+#[cfg(not(target_arch = "wasm32"))]
+use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
+use std::{collections::BTreeMap, io, path::PathBuf};
+#[cfg(not(target_arch = "wasm32"))]
+use std::{fs, io::Write, path::Path};
 #[cfg(not(target_arch = "wasm32"))]
 use tempfile::NamedTempFile;
+pub(crate) const SAVE_LIMIT: usize = 64 * 1024;
 pub const SETTINGS_FILE: &str = "settings.json";
 pub type Scores = BTreeMap<String, u32>;
 #[derive(Serialize, Deserialize, Clone, PartialEq, Debug)]
@@ -40,6 +40,7 @@ impl Settings {
     pub fn valid(&self) -> bool {
         (0.0..=1.0).contains(&self.bgm)
             && (0.0..=1.0).contains(&self.sfx)
+            && self.keys.len() <= 4 * 6
             && self.keys.iter().all(|(k, v)| {
                 let Some((p, a)) = k.split_once('.') else {
                     return false;
@@ -68,18 +69,24 @@ fn bad() -> io::Error {
 fn read<T: DeserializeOwned>(path: &Path) -> io::Result<T> {
     let mut bytes = Vec::new();
     use std::io::Read;
-    fs::File::open(path)?.take(65537).read_to_end(&mut bytes)?;
-    if bytes.len() > 65536 {
+    fs::File::open(path)?
+        .take((SAVE_LIMIT + 1) as u64)
+        .read_to_end(&mut bytes)?;
+    if bytes.len() > SAVE_LIMIT {
         return Err(bad());
     }
     serde_json::from_slice(&bytes).map_err(io::Error::from)
 }
 #[cfg(not(target_arch = "wasm32"))]
 fn atomic<T: Serialize>(path: &Path, value: &T) -> io::Result<()> {
+    let bytes = serde_json::to_vec_pretty(value)?;
+    if bytes.len() > SAVE_LIMIT {
+        return Err(bad());
+    }
     let root = path.parent().ok_or_else(bad)?;
     fs::create_dir_all(root)?;
     let mut tmp = NamedTempFile::new_in(root)?;
-    serde_json::to_writer_pretty(&mut tmp, value)?;
+    tmp.write_all(&bytes)?;
     tmp.flush()?;
     tmp.as_file().sync_all()?;
     tmp.persist(path).map_err(|e| e.error)?;
@@ -128,6 +135,9 @@ impl Store {
         atomic(&self.root.join(SETTINGS_FILE), v)
     }
     pub fn scores(&self, v: &Scores) -> io::Result<()> {
+        if !valid_scores(v) {
+            return Err(bad());
+        }
         atomic(&self.root.join("highscores.json"), v)
     }
     pub fn replace(&self, s: &Save) -> io::Result<()> {
@@ -144,6 +154,9 @@ impl Store {
         self.root.join("gamehub-backup.json")
     }
     pub fn export(&self, s: &Save) -> io::Result<()> {
+        if !s.valid() {
+            return Err(bad());
+        }
         atomic(
             &self.backup(),
             &Backup {
@@ -168,20 +181,22 @@ pub fn record(scores: &mut Scores, id: &str, n: usize, points: &[u32]) {
 
 impl Save {
     fn valid(&self) -> bool {
-        self.settings.valid()
-            && self.highscores.len() <= 512
-            && self.highscores.keys().all(|key| {
-                let Some((id, mode)) = key.rsplit_once(':') else {
-                    return false;
-                };
-                !id.is_empty()
-                    && id.len() <= 48
-                    && id
-                        .bytes()
-                        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
-                    && matches!(mode, "1" | "2" | "3" | "4")
-            })
+        self.settings.valid() && valid_scores(&self.highscores)
     }
+}
+fn valid_scores(scores: &Scores) -> bool {
+    scores.len() <= 512
+        && scores.keys().all(|key| {
+            let Some((id, mode)) = key.rsplit_once(':') else {
+                return false;
+            };
+            !id.is_empty()
+                && id.len() <= 48
+                && id
+                    .bytes()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
+                && matches!(mode, "1" | "2" | "3" | "4")
+        })
 }
 #[cfg(target_arch = "wasm32")]
 impl Store {
@@ -220,6 +235,9 @@ impl Store {
         PathBuf::from("GAME HUB / local backup")
     }
     pub fn export(&self, s: &Save) -> io::Result<()> {
+        if !s.valid() {
+            return Err(bad());
+        }
         crate::platform::web::write(
             1,
             &serde_json::to_vec(&Backup {

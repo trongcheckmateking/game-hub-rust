@@ -199,7 +199,7 @@ impl MiniGame for Snake {
             3.,
             Color::from_hex(0xb9dea1),
         );
-        draw_text(
+        super::caption(
             &format!("{}s", (90. - self.elapsed).max(0.).ceil()),
             815.,
             32.,

@@ -88,13 +88,73 @@
   document.querySelector('#privacy').onclick=()=>{if(lastScene==='playing')edges[0]|=64;policy.showModal();};
   document.querySelector('#close-policy').onclick=()=>{policy.close();canvas.focus({preventScroll:true});};
   document.addEventListener('visibilitychange',()=>{if(document.hidden){active.clear();if(lastScene==='playing')edges[0]|=64;}});
-  const btn=document.querySelector('#start');
-  btn.onclick=()=>{
-    btn.disabled=true;document.querySelector('#status').textContent='Đang tải / Loading…';
-    if(!window.WebAssembly || !window.WebGLRenderingContext){document.querySelector('#status').textContent='Cần WebGL và WebAssembly / Update your browser or Android System WebView.';return;}
-    load(typeof GAME_HUB_WASM==='undefined'?'game-hub.wasm':URL.createObjectURL(new Blob([Uint8Array.from(atob(GAME_HUB_WASM),c=>c.charCodeAt(0))],{type:'application/wasm'})));
-    const timer=setInterval(()=>{if(lastScene){clearInterval(timer);document.querySelector('#welcome').hidden=true;canvas.focus({preventScroll:true});}},50);
-    setTimeout(()=>{if(!lastScene){clearInterval(timer);document.querySelector('#status').textContent='Không mở được game. Hãy tải lại hoặc cập nhật trình duyệt / WebView.';}},30000);
+  const packed = document.currentScript?.dataset.packed;
+  async function wasmSource() {
+    if (typeof GAME_HUB_WASM !== 'undefined') {
+      let bytes;
+      if (Uint8Array.fromBase64) {
+        bytes = Uint8Array.fromBase64(GAME_HUB_WASM);
+      } else {
+        const binary = atob(GAME_HUB_WASM);
+        bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < bytes.length; i++) bytes[i] = binary.charCodeAt(i);
+      }
+      return URL.createObjectURL(new Blob([bytes], {type: 'application/wasm'}));
+    }
+    if (packed && typeof DecompressionStream === 'function') {
+      try {
+        const response = await fetch(packed);
+        if (response.ok && response.body) {
+          const stream = response.body.pipeThrough(new DecompressionStream('gzip'));
+          const wasm = await new Response(stream, {headers: {'Content-Type': 'application/wasm'}}).blob();
+          return URL.createObjectURL(wasm);
+        }
+      } catch {
+        // An old browser, interrupted response or incomplete site can still use the raw module.
+      }
+    }
+    return 'game-hub.wasm';
+  }
+
+  const btn = document.querySelector('#start');
+  const status = document.querySelector('#status');
+  btn.onclick = async () => {
+    btn.disabled = true;
+    status.textContent = 'Đang tải / Loading…';
+    if (!window.WebAssembly || !window.WebGLRenderingContext) {
+      status.textContent = 'Cần WebGL và WebAssembly / Update your browser or Android System WebView.';
+      return;
+    }
+    let source;
+    function release() {
+      if (source?.startsWith('blob:')) URL.revokeObjectURL(source);
+    }
+    function failed() {
+      release();
+      status.textContent = 'Không mở được game. / Could not start the game.';
+      btn.textContent = 'Tải lại / Reload';
+      btn.onclick = () => location.reload();
+      btn.disabled = false;
+    }
+    try {
+      source = await wasmSource();
+      load(source);
+    } catch {
+      failed();
+      return;
+    }
+    const deadline = setTimeout(() => {
+      clearInterval(timer);
+      failed();
+    }, 30000);
+    const timer = setInterval(() => {
+      if (!lastScene) return;
+      clearInterval(timer);
+      clearTimeout(deadline);
+      release();
+      document.querySelector('#welcome').hidden = true;
+      canvas.focus({preventScroll:true});
+    }, 50);
   };
   btn.disabled=false;
 })();

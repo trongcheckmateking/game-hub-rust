@@ -79,11 +79,11 @@ impl MiniGame for FuseYard {
                 cool: 0.,
             };
         }
-        for y in 0usize..9 {
-            for x in 0usize..15 {
+        for (y, row) in self.tiles.iter_mut().enumerate() {
+            for (x, tile) in row.iter_mut().enumerate() {
                 let xx = x.min(14 - x);
                 let yy = y.min(8 - y);
-                self.tiles[y][x] = if xx == 0
+                *tile = if xx == 0
                     || yy == 0
                     || (yy == 3 && [3, 7].contains(&xx))
                     || (xx == 5 && yy == 2)
@@ -226,12 +226,12 @@ impl MiniGame for FuseYard {
             if r.alive {
                 let p = pos(r.pos);
                 draw_rectangle(p.x + 8., p.y + 7., 32., 35., super::color(i));
-                draw_text(&(i + 1).to_string(), p.x + 17., p.y + 29., 23., BLACK);
+                super::caption(&(i + 1).to_string(), p.x + 17., p.y + 29., 23., BLACK);
                 let (w, h) = if r.vertical { (3., 11.) } else { (12., 3.) };
                 draw_rectangle(p.x + 24. - w / 2., p.y + 36. - h / 2., w, h, BLACK);
             }
         }
-        draw_text(
+        super::caption(
             &format!("{}s", (100. - self.elapsed).max(0.).ceil()),
             805.,
             32.,

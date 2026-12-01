@@ -6,7 +6,8 @@ const path=require('path');
  const b=await chromium.launch({executablePath:process.env.CHROME_BIN || '/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  try {
  const ctx=await b.newContext({viewport:mobile?{width:915,height:412}:{width:1200,height:820},hasTouch:mobile,isMobile:mobile,deviceScaleFactor:1});
- const page=await ctx.newPage();const issues=[],errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(['error','warning'].includes(m.type()))issues.push(m.text().slice(0,260));});
+ const page=await ctx.newPage();const issues=[],errors=[],network=[];
+ page.on('request',req=>{if(/^https?:/.test(req.url()))network.push(req.url());});page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,260));else if(m.type()==='warning')issues.push(m.text().slice(0,260));});
  await ctx.setOffline(true);await page.goto(pathToFileURL(path.resolve('dist/GAME-HUB-Offline.html')).href);
  await page.locator('#start').click();try{await page.waitForFunction(()=>document.body.dataset.scene==='hub',{},{timeout:16000});}catch(e){throw Error('boot '+JSON.stringify(issues)+' status '+await page.locator('#status').textContent());}
  async function click(x,y){const r=await page.locator('#glcanvas').boundingBox();const s=Math.min(r.width/1120,r.height/720);const px=r.x+(r.width-1120*s)/2+x*s,py=r.y+(r.height-720*s)/2+y*s;
@@ -74,7 +75,24 @@ const path=require('path');
  await field(770,385);await page.waitForTimeout(430);await snap('horses');
  await openGame('market',200,true,898); // 4P
  await field(735,411);await page.waitForTimeout(1000);await field(735,411);await snap('market');
+ await backToCatalog();
+ await click(72,196);
+ const cards=[200,553,908];
+ for (const [pageIndex, ids] of [
+   ['pong','snake','fuse-yard'], ['ur','caro','stones'],
+   ['tiles','echo','beacon'], ['hill'],
+ ].entries()) {
+   if (pageIndex) await click(987,640);
+   for (const [slot,id] of ids.entries()) {
+     if (id==='ur' || id==='stones') continue;
+     await click(cards[slot],354);await scene('tutorial');
+     await page.waitForFunction(v=>document.querySelector('#glcanvas').dataset.game===v,id);
+     await click(153,621);await scene('playing');
+     await backToCatalog();
+   }
+ }
+ if(network.length)throw Error('Unexpected HTTP requests in portable game: '+network.join(', '));
  if(errors.length)throw Error('Runtime errors during play: '+errors.join(', '));
- console.log('offline',mobile?'mobile':'desktop','Ur, stones, hockey, tank, chess, xiangqi, horses, market, pause and privacy passed',issues);
+ console.log('offline',mobile?'mobile':'desktop','16 games, pause, privacy, no HTTP requests',issues);
  }finally{await b.close();}
 })().catch(e=>{console.error(e.message);process.exitCode=1;});

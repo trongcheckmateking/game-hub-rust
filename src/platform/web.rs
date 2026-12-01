@@ -1,5 +1,5 @@
+use crate::core::save::SAVE_LIMIT;
 use std::io;
-const LIMIT: usize = 65536;
 // The matching implementation is registered in web/host.js before the WASM module starts.
 extern "C" {
     fn hub_read(slot: u32, out: *mut u8, capacity: usize) -> i32;
@@ -15,7 +15,7 @@ pub fn read(slot: u32) -> io::Result<Option<Vec<u8>>> {
     if n == -1 {
         return Ok(None);
     }
-    if n < 0 || n as usize > LIMIT {
+    if n < 0 || n as usize > SAVE_LIMIT {
         return Err(io::Error::other("Invalid or unavailable local save"));
     }
     let mut buf = vec![0; n as usize];
@@ -25,7 +25,7 @@ pub fn read(slot: u32) -> io::Result<Option<Vec<u8>>> {
     Ok(Some(buf))
 }
 pub fn write(slot: u32, b: &[u8]) -> io::Result<()> {
-    if b.len() > LIMIT || unsafe { hub_write(slot, b.as_ptr(), b.len()) } != 1 {
+    if b.len() > SAVE_LIMIT || unsafe { hub_write(slot, b.as_ptr(), b.len()) } != 1 {
         return Err(io::Error::other("Could not write local save"));
     }
     Ok(())

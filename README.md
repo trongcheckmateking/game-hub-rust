@@ -2,6 +2,8 @@
 
 Arcade offline cho **1–4 người** trên cùng một máy. Chọn số người và thời kỳ trong lobby, mở thẻ game, xem luật rồi vào trận. Có bản desktop Rust, web WebAssembly và Android chơi bằng cảm ứng.
 
+[Chạy desktop](#chạy-từ-source) · [Chạy web](#chạy-web-trên-máy) · [Cấu hình](#cấu-hình) · [Deploy web](#deploy-web) · [Kiểm thử](#kiểm-thử-và-đo-hiệu-năng)
+
 | Game | Thời kỳ trong hub | Số người | Kiểu chơi |
 |---|---|---|---|
 | Xe tăng · Hẻm Đồng | Hiện đại | 2–4 | Đấu xe tăng nhìn từ trên xuống, nấp tường, ghi 5 điểm hoặc dẫn đầu sau 90 giây. |
@@ -33,7 +35,7 @@ Bộ sưu tập có 16 trò. Mỗi thẻ có ảnh vẽ riêng nhúng trong game
 
 ## Web và Android
 
-- **Web offline** tải artifact `GAME-HUB-Web-Offline`, giải nén rồi mở `GAME-HUB-Offline.html` trong trình duyệt hiện đại có WebGL. Có thể ngắt mạng trước khi mở. Gói `GAME-HUB-Web` chứa website tĩnh để đưa lên HTTPS hoặc chạy `python3 -m http.server` trong thư mục đã giải nén.
+- **Web offline** tải artifact `GAME-HUB-Web-Offline`, giải nén rồi mở `GAME-HUB-Offline.html` trong trình duyệt hiện đại có WebGL. Có thể ngắt mạng trước khi mở. Gói `GAME-HUB-Site` dành cho hosting tĩnh. Gói `GAME-HUB-Web` chứa tài nguyên WASM thô dùng chung với Android.
 - **Android** tải `GAME-HUB-Android`, giải nén và cài `app-debug.apk` để thử. Game đã nằm trong app. Nhấn **Vào hub / Play** để mở âm thanh. Trong trận trên màn hình cảm ứng, mỗi vị trí có cụm hướng và nút A/B riêng. Với bốn người, máy tính bảng hoặc tay cầm dễ thao tác hơn điện thoại nhỏ.
 - **Phát hành** dùng `app-release.aab` trong cùng artifact. Gói chờ chủ tài khoản ký và nộp qua Play Console. [Build web/Android](https://github.com/trongcheckmateking/game-hub-rust/actions/workflows/web-android.yml) · [Quy trình Google Play](docs/ANDROID-PLAY.md)
 
@@ -68,6 +70,62 @@ cargo build --release --locked
 Lần build đầu tải crates về máy. Sau khi đã tải đủ dependency, có thể dùng `cargo run --offline`. Bản release trong `target/release/`. Các bước đóng gói native nằm trong [workflow desktop](.github/workflows/desktop.yml) và `packaging/`.
 
 Xem [roadmap các trò gốc](docs/ROADMAP.md) để đối chiếu bản đã có và các mục tiếp theo.
+
+## Chạy web trên máy
+
+Từ thư mục gốc của repo, dùng Rust stable và Python 3.
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo build --locked --release --target wasm32-unknown-unknown --bin game-hub
+python3 scripts/package-web.py
+python3 -m http.server 8000 --bind 127.0.0.1 --directory dist/site
+```
+
+Windows có thể thay `python3` bằng `py -3`. Mở `http://127.0.0.1:8000/`, chọn **Vào hub / Play**. Máy chủ này chỉ phục vụ file trong khi thử bản web. Để chơi ngay cả khi mở lần đầu ngoại tuyến, mở trực tiếp `dist/GAME-HUB-Offline.html`.
+
+## Cấu hình
+
+Âm lượng nhạc, hiệu ứng, VI/EN, kiểu chữ và phím từng người nằm ở **Cài đặt**. M và F11 điều khiển âm thanh và toàn màn hình. Kỷ lục tách theo game và số người. Thư mục `data/` có JSON mẫu. Xem [Save và backup](#save-và-backup) để tìm dữ liệu thật. Game chạy cục bộ, quá trình cấu hình và deploy không cần API key, tài khoản người chơi hoặc database.
+
+## Deploy web
+
+| Đích | Nội dung |
+|---|---|
+| Hosting tĩnh | Đưa **nội dung** `dist/site/` lên HTTPS. Giữ các đường dẫn tương đối để trang chạy ở cả domain gốc lẫn `/game-hub-rust/`. Phục vụ `.wasm` với MIME `application/wasm` và `.bin` với `application/octet-stream`. |
+| GitHub Pages | Trong **Settings → Pages → Build and deployment → Source**, chọn **GitHub Actions**. Vào **Actions → Web and Android offline → Run workflow**, chọn nhánh `main`, bật **Publish web to GitHub Pages** rồi chạy. Job `pages` trả về URL khi deploy thành công. Push thường chỉ build và test. |
+| Android | Gradle đọc `dist/web/`. Thư mục này chứa runtime và WASM thô, đủ để chơi trên WebView khi máy không có mạng. |
+
+Trình duyệt hỗ trợ giải nén dùng `game-hub.gzip.bin`; trình duyệt cũ hoặc lần tải gói nén thất bại sẽ dùng `game-hub.wasm`. Hosting nên phục vụ file `.bin` như dữ liệu nhị phân thông thường. Sau khi vào hub, chuyển game, chơi và lưu điểm đều thực hiện trên thiết bị. Muốn mở lại từ đầu trong chế độ máy bay, dùng bản HTML offline hoặc app Android.
+
+## Kiểm thử và đo hiệu năng
+
+```sh
+cargo fmt --all -- --check
+cargo test --locked --all-targets
+cargo clippy --locked --all-targets -- -D warnings
+cargo clippy --locked --target wasm32-unknown-unknown --bin game-hub -- -D warnings
+cargo run --release --locked --example measure_xiangqi
+```
+
+Bộ test Rust kiểm tra input, va chạm, save, khôi phục giao dịch và vòng đời game. Cùng một chuỗi thao tác được phát lại cho hai ván ở mỗi số người được hỗ trợ để đối chiếu điểm, kết quả và sự kiện âm thanh. Cờ tướng còn so toàn bộ nước hợp lệ với chương trình tham chiếu đi từng ô. Benchmark đo khởi tạo ván cờ tướng 2P trên CPU, gồm tạo bàn và sinh nước đi đầu tiên.
+
+Sau khi build web, cài Playwright Core vào thư mục tạm hoặc chạy trong CI. Ví dụ trên Linux/macOS có Chrome:
+
+```sh
+npm install --prefix /tmp/hub-test playwright-core@1.56.1 --no-audit --no-fund
+export NODE_PATH=/tmp/hub-test/node_modules
+export CHROME_BIN=/usr/bin/google-chrome
+node scripts/smoke-web.cjs
+node scripts/smoke-web.cjs mobile
+node scripts/test-hosted.cjs
+```
+
+Đặt `CHROME_BIN` theo vị trí Chrome/Chromium trên máy. Hai lượt HTML offline mở đủ 16 trò, đếm các yêu cầu HTTP và lưu ảnh vào `target/`. Test hosting tự mở máy chủ loopback dưới đường dẫn con, kiểm tra tải nén và dự phòng, ngắt mạng, chơi hết một ván ba người, đối chiếu kỷ lục và chơi lại. CI còn đóng gói desktop và chạy Android trên máy ảo.
+
+### Kiểm tra bảo mật
+
+Chạy `cargo install --locked cargo-audit --version 0.23.0` rồi `cargo audit` để đối chiếu `Cargo.lock` với RustSec. Workflow cũng thực hiện kiểm tra này. Ngày 01/12/2026 có hai cảnh báo cần theo dõi. Macroquad có cảnh báo về an toàn bộ nhớ và chưa có phiên bản vá theo RustSec. Trình đọc font `ttf-parser` đã ngừng bảo trì. Game sử dụng các font đóng gói sẵn trong repo. [Macroquad / RUSTSEC-2025-0035](https://rustsec.org/advisories/RUSTSEC-2025-0035.html) · [ttf-parser / RUSTSEC-2026-0192](https://rustsec.org/advisories/RUSTSEC-2026-0192.html)
 
 ## Bàn phím và tay cầm
 

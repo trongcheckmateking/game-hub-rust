@@ -1,21 +1,44 @@
-"""Assemble the web edition. The portable file also opens directly from disk."""
+"""Build the raw Android assets, a static site, and a self-contained offline page."""
+import base64
+import gzip
+import hashlib
+import shutil
 from pathlib import Path
-import base64, hashlib, shutil
-root=Path(__file__).resolve().parents[1]
-out=root/'dist/web'
-out.mkdir(parents=True,exist_ok=True)
-shutil.copytree(root/'web',out,dirs_exist_ok=True)
-wasm=root/'target/wasm32-unknown-unknown/release/game-hub.wasm'
-shutil.copy2(wasm,out/'game-hub.wasm')
-html=(out/'index.html').read_text()
-scripts=[]
-for name in ['vendor/mq_js_bundle.js','host.js']:
-    js=(out/name).read_text()
-    if name=='host.js':
-        js="const GAME_HUB_WASM='"+base64.b64encode(wasm.read_bytes()).decode()+"';\n"+js
-    html=html.replace(f'<script src="{name}"></script>','<script>'+js+'</script>')
-    scripts.append("'sha256-"+base64.b64encode(hashlib.sha256(js.encode()).digest()).decode()+"'")
-css=(out/'hub.css').read_text()
-style="'sha256-"+base64.b64encode(hashlib.sha256(css.encode()).digest()).decode()+"'"
-html=html.replace('<link rel="stylesheet" href="hub.css">','<style>'+css+'</style>').replace("script-src 'self'",'script-src '+' '.join(scripts)).replace("style-src 'self'",'style-src '+style).replace("connect-src 'self'","connect-src blob:")
-(root/'dist/GAME-HUB-Offline.html').write_text(html)
+
+root = Path(__file__).resolve().parents[1]
+dist = root / "dist"
+web = dist / "web"
+site = dist / "site"
+shutil.copytree(root / "web", web, dirs_exist_ok=True)
+wasm = root / "target/wasm32-unknown-unknown/release/game-hub.wasm"
+shutil.copy2(wasm, web / "game-hub.wasm")
+module = wasm.read_bytes()
+template = (web / "index.html").read_text(encoding="utf-8")
+
+# Raw WASM stays available for browsers without gzip streams and for Android.
+shutil.copytree(web, site, dirs_exist_ok=True)
+(site / "game-hub.gzip.bin").write_bytes(gzip.compress(module, compresslevel=9, mtime=0))
+hosted = template.replace('src="host.js"', 'src="host.js" data-packed="game-hub.gzip.bin"')
+hosted = hosted.replace("connect-src 'self'", "connect-src 'self' blob:")
+(site / "index.html").write_text(hosted, encoding="utf-8")
+
+
+def csp_hash(source):
+    digest = hashlib.sha256(source.encode("utf-8")).digest()
+    return "'sha256-" + base64.b64encode(digest).decode("ascii") + "'"
+
+
+html = template
+hashes = []
+for name in ["vendor/mq_js_bundle.js", "host.js"]:
+    js = (web / name).read_text(encoding="utf-8")
+    if name == "host.js":
+        js = "const GAME_HUB_WASM='" + base64.b64encode(module).decode("ascii") + "';\n" + js
+    html = html.replace(f'<script src="{name}"></script>', "<script>" + js + "</script>")
+    hashes.append(csp_hash(js))
+css = (web / "hub.css").read_text(encoding="utf-8")
+html = html.replace('<link rel="stylesheet" href="hub.css">', "<style>" + css + "</style>")
+html = html.replace("script-src 'self'", "script-src " + " ".join(hashes))
+html = html.replace("style-src 'self'", "style-src " + csp_hash(css))
+html = html.replace("connect-src 'self'", "connect-src blob:")
+(dist / "GAME-HUB-Offline.html").write_text(html, encoding="utf-8")

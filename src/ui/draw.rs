@@ -37,21 +37,48 @@ pub fn pointer() -> Vec2 {
         (y - (screen_height() - 720. * scale) / 2.) / scale,
     )
 }
+// Rasterize UI glyphs at two sizes. Scaling reuses the same atlas entries for
+// adjacent label sizes. Warm both sizes before the first frame that uses the font.
+fn font_metrics(size: u16) -> (u16, f32) {
+    let raster_size = if size <= 26 { 22 } else { 40 };
+    (raster_size, f32::from(size) / f32::from(raster_size))
+}
+pub fn prepare_font(font: &Font) {
+    // Register the characters used by both locales before queuing any text geometry.
+    use crate::games::CATALOG;
+    let mut glyphs: Vec<char> = (' '..='~').collect();
+    glyphs.extend("←↑→↓×○·–—…".chars());
+    for game in CATALOG {
+        glyphs.extend(game.title.chars());
+        for line in game.rules.iter().flat_map(|rules| rules.iter()) {
+            glyphs.extend(line.chars());
+        }
+    }
+    glyphs.sort_unstable();
+    glyphs.dedup();
+    for size in [22., 40.] {
+        let pixels = (size * macroquad::miniquad::window::dpi_scale()).ceil() as u16;
+        font.populate_font_cache(&glyphs, pixels);
+    }
+}
 pub fn label(font: &Font, s: &str, x: f32, y: f32, size: u16, color: Color) {
+    let (raster_size, scale) = font_metrics(size);
     draw_text_ex(
         s,
         x,
         y,
         TextParams {
             font: Some(font),
-            font_size: size,
+            font_size: raster_size,
+            font_scale: scale,
             color,
             ..Default::default()
         },
     );
 }
 pub fn fitted(font: &Font, s: &str, r: Rect, size: u16, color: Color) {
-    let w = measure_text(s, Some(font), size, 1.).width;
+    let (raster_size, scale) = font_metrics(size);
+    let w = measure_text(s, Some(font), raster_size, scale).width;
     let factor = if w > r.w - 18. { (r.w - 18.) / w } else { 1. };
     draw_text_ex(
         s,
@@ -59,8 +86,8 @@ pub fn fitted(font: &Font, s: &str, r: Rect, size: u16, color: Color) {
         r.y + r.h / 2. + size as f32 * factor * 0.34,
         TextParams {
             font: Some(font),
-            font_size: size,
-            font_scale: factor,
+            font_size: raster_size,
+            font_scale: scale * factor,
             color,
             ..Default::default()
         },
@@ -70,7 +97,7 @@ pub fn box_fill(r: Rect, c: Color) {
     draw_rectangle(r.x, r.y, r.w, r.h, c);
 }
 // A single antialiased mask serves every panel size. Only its center and edges stretch.
-struct Corners(Texture2D);
+struct Corners(Mesh);
 impl Corners {
     fn new() -> Self {
         const SIDE: usize = 32;
@@ -85,33 +112,38 @@ impl Corners {
         }
         let mask = Texture2D::from_rgba8(32, 32, &pixels);
         mask.set_filter(FilterMode::Linear);
-        Self(mask)
+        let mut vertices = Vec::with_capacity(16);
+        for v in [0., 15., 17., 32.] {
+            for u in [0., 15., 17., 32.] {
+                vertices.push(Vertex::new(0., 0., 0., u / 32., v / 32., WHITE));
+            }
+        }
+        let mut indices = Vec::with_capacity(54);
+        for row in 0..3 {
+            for col in 0..3 {
+                let i = row * 4 + col;
+                indices.extend_from_slice(&[i, i + 1, i + 5, i, i + 5, i + 4]);
+            }
+        }
+        Self(Mesh {
+            vertices,
+            indices,
+            texture: Some(mask),
+        })
     }
-    fn fill(&self, r: Rect, radius: f32, tint: Color) {
+    fn fill(&mut self, r: Rect, radius: f32, tint: Color) {
         let radius = radius.min(r.w * 0.5).min(r.h * 0.5);
         let xs = [r.x, r.x + radius, r.x + r.w - radius, r.x + r.w];
         let ys = [r.y, r.y + radius, r.y + r.h - radius, r.y + r.h];
-        let uv = [0., 15., 17., 32.];
-        for row in 0..3 {
-            for col in 0..3 {
-                draw_texture_ex(
-                    &self.0,
-                    xs[col],
-                    ys[row],
-                    tint,
-                    DrawTextureParams {
-                        dest_size: Some(vec2(xs[col + 1] - xs[col], ys[row + 1] - ys[row])),
-                        source: Some(Rect::new(
-                            uv[col],
-                            uv[row],
-                            uv[col + 1] - uv[col],
-                            uv[row + 1] - uv[row],
-                        )),
-                        ..Default::default()
-                    },
-                );
+        let color = tint.into();
+        for (row, &y) in ys.iter().enumerate() {
+            for (col, &x) in xs.iter().enumerate() {
+                let vertex = &mut self.0.vertices[row * 4 + col];
+                vertex.position = vec3(x, y, 0.);
+                vertex.color = color;
             }
         }
+        draw_mesh(&self.0);
     }
 }
 pub struct Nav {
@@ -163,7 +195,7 @@ impl Nav {
         }
         self.activate && self.focus == idx
     }
-    pub fn panel(&self, r: Rect, radius: f32, edge: Color, fill: Color, stroke: f32) {
+    pub fn panel(&mut self, r: Rect, radius: f32, edge: Color, fill: Color, stroke: f32) {
         self.corners.fill(r, radius, edge);
         self.corners.fill(
             Rect::new(

@@ -7,6 +7,7 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.SystemClock;
 import android.webkit.WebView;
+import android.webkit.WebSettings;
 import android.view.ViewGroup;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -44,6 +45,13 @@ public class OfflineSmoke {
             WebView[] holder=new WebView[1];
             inst.runOnMainSync(()->holder[0]=(WebView)((ViewGroup)activity.findViewById(android.R.id.content)).getChildAt(0));
             WebView web=holder[0];
+            inst.runOnMainSync(() -> {
+                WebSettings settings = web.getSettings();
+                assertTrue(settings.getBlockNetworkLoads());
+                assertFalse(settings.getAllowFileAccess());
+                assertFalse(settings.getAllowContentAccess());
+                assertEquals(WebSettings.MIXED_CONTENT_NEVER_ALLOW, settings.getMixedContentMode());
+            });
             awaitJs(web,"!!document.querySelector('#start:enabled')");
             js(web,"document.querySelector('#start').click()");
             awaitJs(web,"document.body.dataset.scene === 'hub'");

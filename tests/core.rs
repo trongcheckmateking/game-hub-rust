@@ -98,3 +98,64 @@ fn catalog_covers_all_party_sizes_and_history_filters() {
     let ids: std::collections::HashSet<_> = CATALOG.iter().map(|e| e.id).collect();
     assert_eq!(ids.len(), CATALOG.len());
 }
+
+#[test]
+fn invalid_writes_and_backups_preserve_existing_files() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = Store {
+        root: dir.path().into(),
+    };
+    let mut save = Save::default();
+    record(&mut save.highscores, "caro", 2, &[1, 0]);
+    store.replace(&save).unwrap();
+    store.export(&save).unwrap();
+    let mut invalid = save.clone();
+    invalid.highscores.insert("caro:9".into(), 800);
+    assert!(store.scores(&invalid.highscores).is_err());
+    assert!(store.export(&invalid).is_err());
+    assert_eq!(store.import().unwrap(), save);
+    std::fs::write(store.backup(), vec![b' '; 65_537]).unwrap();
+    assert!(store.import().is_err());
+    assert_eq!(store.load().unwrap(), save);
+}
+
+#[test]
+fn seeded_rounds_are_repeatable_in_every_supported_mode() {
+    use game_hub::core::{clock::STEP, game::next_random, input::PlayerFrame};
+    for entry in CATALOG {
+        for &seats in entry.modes {
+            let mut a = entry.start(seats, 8128);
+            let mut b = entry.start(seats, 8128);
+            let mut sequence = 1147;
+            let mut frames = vec![PlayerFrame::default(); seats];
+            for tick in 0..1800 {
+                for frame in &mut frames {
+                    let mask = next_random(&mut sequence);
+                    for action in 0..6 {
+                        let down = mask & (1 << action) != 0;
+                        frame.pressed[action] = down && !frame.held[action];
+                        frame.held[action] = down;
+                    }
+                }
+                for game in [&mut a, &mut b] {
+                    game.handle_input(&frames);
+                    game.update(STEP);
+                }
+                assert_eq!(
+                    a.round().result,
+                    b.round().result,
+                    "{} {seats}P tick {tick}",
+                    entry.id
+                );
+                assert_eq!(a.get_score(), b.get_score());
+                assert_eq!(a.get_score().len(), seats);
+                assert_eq!(a.round().cues, b.round().cues);
+                a.round_mut().cues.clear();
+                b.round_mut().cues.clear();
+                if a.is_game_over() {
+                    break;
+                }
+            }
+        }
+    }
+}

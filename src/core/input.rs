@@ -177,6 +177,7 @@ impl Keyboard {
         });
     }
 }
+#[cfg_attr(target_arch = "wasm32", derive(Default))]
 pub struct Input {
     keyboard: Keyboard,
     #[cfg(not(target_arch = "wasm32"))]
@@ -189,13 +190,12 @@ pub struct Input {
     pub start: bool,
     prev_start: bool,
 }
+#[cfg(not(target_arch = "wasm32"))]
 impl Default for Input {
     fn default() -> Self {
         Self {
-            #[cfg(not(target_arch = "wasm32"))]
             pads: Gilrs::new().ok(),
             keyboard: Keyboard::default(),
-            #[cfg(not(target_arch = "wasm32"))]
             slots: [None; 4],
             previous: [[false; 6]; 4],
             pending: [PlayerFrame::default(); 4],
@@ -237,6 +237,7 @@ impl Input {
         self.menu = [false; 6];
         let mut start = false;
         for p in 0..4 {
+            #[cfg(not(target_arch = "wasm32"))]
             let mut joy = [false; 6];
             #[cfg(not(target_arch = "wasm32"))]
             if let (Some(g), Some(id)) = (&self.pads, self.slots[p]) {
@@ -254,10 +255,10 @@ impl Input {
             #[cfg(target_arch = "wasm32")]
             let (bits, taps) = crate::platform::web::input(p);
             #[cfg(target_arch = "wasm32")]
-            {
-                joy = std::array::from_fn(|a| bits & (1 << a) != 0);
+            let joy: [bool; 6] = {
                 start |= (bits | taps) & 64 != 0;
-            }
+                std::array::from_fn(|a| bits & (1 << a) != 0)
+            };
             for (a, &j) in joy.iter().enumerate() {
                 let v = &self.keyboard.codes[p][a];
                 let edge = j && !self.previous[p][a];

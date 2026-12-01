@@ -16,7 +16,22 @@ pub mod tank;
 pub mod tiles;
 pub mod ur;
 pub mod xiangqi;
-use macroquad::prelude::Color;
+use macroquad::prelude::{draw_text_ex, Color, TextParams};
+fn caption(s: &str, x: f32, y: f32, size: f32, c: Color) {
+    // Scoreboards and board labels share glyphs even when panels resize the text.
+    draw_text_ex(
+        s,
+        x,
+        y,
+        TextParams {
+            font_size: 32,
+            font_scale: size / 32.,
+            color: c,
+            ..Default::default()
+        },
+    );
+}
+
 pub fn color(slot: usize) -> Color {
     Color::from_hex([0xadf56e, 0x79bdff, 0xff927e, 0xffdb74][slot])
 }

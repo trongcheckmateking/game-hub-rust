@@ -139,7 +139,7 @@ impl Tanks {
                     Color::new(0.86, 1., 0.85, v.shield.min(0.85)),
                 );
             }
-            draw_text(&["1", "2", "3", "4"][i], p.x - 4., p.y + 5., 16., WHITE);
+            super::caption(["1", "2", "3", "4"][i], p.x - 4., p.y + 5., 16., WHITE);
         }
         for b in &self.balls {
             let p = b.old.lerp(b.p, alpha);
@@ -152,7 +152,7 @@ impl Tanks {
             tint.a = (1. - fx.age / 0.25).max(0.);
             draw_circle_lines(fx.p.x, fx.p.y, 6. + fx.age * 82., 3., tint);
         }
-        draw_text(
+        super::caption(
             &format!("{} s", (90. - self.time).ceil().max(0.)),
             450.,
             19.,

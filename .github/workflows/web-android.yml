@@ -3,12 +3,28 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      publish_pages:
+        description: Publish web to GitHub Pages
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
   group: web-android-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Cargo.lock against RustSec
+        run: |
+          archive=cargo-audit-x86_64-unknown-linux-musl-v0.23.0
+          curl --fail --location --retry 3 "https://github.com/rustsec/rustsec/releases/download/cargo-audit/v0.23.0/$archive.tgz" -o "$RUNNER_TEMP/$archive.tgz"
+          echo "4f01c74ed84b2dffd0b1d37012a62cdf2a92c96e25bdf8eec7fcc0d4d3eb7811  $RUNNER_TEMP/$archive.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$archive.tgz" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/$archive/cargo-audit" audit
   web:
     runs-on: ubuntu-latest
     steps:
@@ -16,6 +32,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
+          components: clippy
+      - run: cargo clippy --locked --target wasm32-unknown-unknown --bin game-hub -- -D warnings
       - run: cargo build --locked --release --target wasm32-unknown-unknown --bin game-hub
       - run: python3 scripts/package-web.py
       - uses: actions/upload-artifact@v4
@@ -26,6 +44,14 @@ jobs:
         with:
           name: GAME-HUB-Web-Offline
           path: dist/GAME-HUB-Offline.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GAME-HUB-Site
+          path: dist/site
+      - uses: actions/upload-pages-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_pages && github.ref == 'refs/heads/main'
+        with:
+          path: dist/site
   browser:
     needs: web
     runs-on: ubuntu-latest
@@ -35,19 +61,38 @@ jobs:
         with:
           name: GAME-HUB-Web-Offline
           path: dist
-      - name: Test offline desktop and touchscreen gameplay
+      - uses: actions/download-artifact@v4
+        with:
+          name: GAME-HUB-Site
+          path: dist/site
+      - name: Test hosted, offline desktop and touchscreen gameplay
         run: |
           mkdir -p target
           npm install --prefix "$RUNNER_TEMP/hub-browser" playwright-core@1.56.1 --no-audit --no-fund
           export NODE_PATH="$RUNNER_TEMP/hub-browser/node_modules"
           node scripts/smoke-web.cjs
           node scripts/smoke-web.cjs mobile
+          node scripts/test-hosted.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: GAME-HUB-Web-Gameplay
           path: target/*.png
           if-no-files-found: ignore
+  pages:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_pages && github.ref == 'refs/heads/main'
+    needs: [web, browser, audit]
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy tested site
+        id: deployment
+        uses: actions/deploy-pages@v4
   android:
     needs: web
     runs-on: ubuntu-latest

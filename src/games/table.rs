@@ -4,9 +4,7 @@ use macroquad::prelude::*;
 pub fn bg(hex: u32) {
     draw_rectangle(0., 0., 960., 540., Color::from_hex(hex));
 }
-pub fn caption(s: &str, x: f32, y: f32, size: f32, c: Color) {
-    draw_text(s, x, y, size, c);
-}
+pub(super) use super::caption;
 pub fn turn(player: usize, solo: bool) {
     let s = if solo && player == 1 {
         "CPU".into()
