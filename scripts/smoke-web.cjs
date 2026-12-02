@@ -75,6 +75,27 @@ const path=require('path');
  await field(770,385);await page.waitForTimeout(430);await snap('horses');
  await openGame('market',200,true,898); // 4P
  await field(735,411);await page.waitForTimeout(1000);await field(735,411);await snap('market');
+ // Play each advertised seat count through the lobby. In 2P, steer P1 out and verify the saved score.
+ for(const seats of [4,3,2]){
+   await openGame('sumo',553,false,[0,0,754,828,901][seats]);
+   if(await page.locator('body').getAttribute('data-players')!==String(seats))throw Error('Wrong sumo seat count');
+   if(mobile && await page.locator('#controls .pad').count()!==seats)throw Error('Missing sumo touch pads');
+   if(seats===4){await snap('sumo');}
+ }
+ if(mobile){
+   const box=await page.getByRole('button',{name:'P1 ←',exact:true}).boundingBox();
+   const cdp=await ctx.newCDPSession(page);
+   try{
+     await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:box.x+box.width/2,y:box.y+box.height/2}]});
+     await scene('end');
+   }finally{await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}
+ }else{
+   await page.keyboard.down('KeyA');
+   try{await scene('end');}finally{await page.keyboard.up('KeyA');}
+ }
+ const best=await page.evaluate(()=>JSON.parse(localStorage.getItem('game-hub.save.v1')).highscores['sumo:2']);
+ if(best!==1)throw Error('Wrong 2P sumo high score: '+best);
+ await click(510,310);await scene('playing');
  await backToCatalog();
  await click(72,196);
  const cards=[200,553,908];
@@ -93,6 +114,6 @@ const path=require('path');
  }
  if(network.length)throw Error('Unexpected HTTP requests in portable game: '+network.join(', '));
  if(errors.length)throw Error('Runtime errors during play: '+errors.join(', '));
- console.log('offline',mobile?'mobile':'desktop','16 games, pause, privacy, no HTTP requests',issues);
+ console.log('offline',mobile?'mobile':'desktop','17 games, sumo 2–4P, pause, privacy, no HTTP requests',issues);
  }finally{await b.close();}
 })().catch(e=>{console.error(e.message);process.exitCode=1;});

@@ -49,6 +49,17 @@ sleep 0.8
 xdotool keydown d keydown Left; sleep 0.55; xdotool keyup d keyup Left
 xdotool keydown s keydown Up; sleep 0.32; xdotool keyup s keyup Up
 sleep 3.2
+# Page six, second card. Four wooden wrestlers converge on the center.
+xdotool key BackSpace; sleep 0.45
+click 988 642; click 988 642
+click 553 355; click 901 127; click 155 621
+sleep 0.7
+xdotool keydown d keydown Down keydown j keydown KP_Up
+sleep 0.52
+xdotool key f Return u KP_Home
+sleep 0.3
+xdotool keyup d keyup Down keyup j keyup KP_Up
+sleep 1.0
 kill -0 "$game_pid" || { cat "$work/game.log"; exit 1; }
 kill -INT "$capture_pid"; wait "$capture_pid" || [[ $? == 255 ]]; capture_pid=''
 test -s "$out"

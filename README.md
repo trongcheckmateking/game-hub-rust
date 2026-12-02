@@ -6,6 +6,7 @@ Arcade offline cho **1–4 người** trên cùng một máy. Chọn số ngư�
 
 | Game | Thời kỳ trong hub | Số người | Kiểu chơi |
 |---|---|---|---|
+| Sumo · Võ đài gỗ | Dân gian | 2–4 | Lao tới hoặc trụ vững, đẩy đối thủ ra khỏi vòng đang thu nhỏ. Người cuối còn trong vòng thắng. |
 | Xe tăng · Hẻm Đồng | Hiện đại | 2–4 | Đấu xe tăng nhìn từ trên xuống, nấp tường, ghi 5 điểm hoặc dẫn đầu sau 90 giây. |
 | Cờ vua | Cổ điển | 1–2 | Đấu máy cơ bản hoặc cùng bàn. Có nhập thành, bắt tốt qua đường và chọn quân phong cấp. |
 | Cờ tướng | Dân gian | 1–2 | Xe, pháo, mã, qua sông và cung tướng. Bên hết nước hợp lệ thua. |
@@ -25,13 +26,17 @@ Arcade offline cho **1–4 người** trên cùng một máy. Chọn số ngư�
 
 Ur Sprint là biến thể rút gọn do dự án thiết kế, lấy cảm hứng từ bàn cờ Ur của Lưỡng Hà. Nhãn thời kỳ giúp tìm nguồn cảm hứng hoặc phong cách trò chơi. Luật mỗi bản có trong tutorial.
 
+## Bản 0.5
+
+Sumo · Võ đài gỗ hỗ trợ 2, 3 hoặc 4 người trên cùng màn hình. Dùng bốn hướng để di chuyển, nhấn **A** để lao theo hướng đang nhìn, giữ **B** để trụ. Thanh dưới tên người chơi cho biết khi nào có thể lao lần nữa. Võ đài bắt đầu thu nhỏ sau 12 giây. Người trụ được nhận một điểm cho mỗi đối thủ vừa bị loại. Nếu tất cả cùng rơi hoặc còn nhiều người khi hết 45 giây, ván đấu hòa.
+
 ## Bản 0.4
 
 Năm trò mới có ảnh bìa và nhạc riêng. Game bàn cờ hỗ trợ chạm quân trực tiếp, bàn phím và tay cầm. Cờ vua sử dụng thư viện Rust [cozy-chess](https://github.com/analog-hors/cozy-chess) để sinh nước hợp lệ. Phong cấp cho phép chọn hậu, xe, tượng hoặc mã. Hub tự hòa khi thế cờ lặp 3 lần hoặc đủ 50 nước mỗi bên không bắt quân và không đi tốt. Cờ tướng dùng luật hòa đơn giản của hub ở lần lặp thế thứ ba hoặc sau 120 lượt liên tiếp không bắt quân / tiến binh. Hai bàn có chế độ đấu máy cơ bản. Cờ cá ngựa dùng đường đua 40 ô và làn nhà riêng. Phố Hội là trò mua bán cửa tiệm do dự án thiết kế, dùng xu trong ván.
 
 ## Giao diện và chuyển động
 
-Bộ sưu tập có 16 trò. Mỗi thẻ có ảnh vẽ riêng nhúng trong game. Thẻ nhấc nhẹ khi chọn bằng chuột hoặc tay cầm. Air Hockey và Pong nội suy vị trí giữa các tick vật lý. Snake Duel chuyển động giữa các ô trong khi luật va chạm vẫn theo ô. Toàn bộ hiệu ứng hoạt động offline.
+Bộ sưu tập có 17 trò. Mỗi thẻ có ảnh vẽ riêng nhúng trong game. Thẻ nhấc nhẹ khi chọn bằng chuột hoặc tay cầm. Sumo, Air Hockey và Pong nội suy vị trí giữa các tick vật lý. Snake Duel chuyển động giữa các ô trong khi luật va chạm vẫn theo ô. Toàn bộ hiệu ứng hoạt động offline.
 
 ## Web và Android
 
@@ -121,7 +126,7 @@ node scripts/smoke-web.cjs mobile
 node scripts/test-hosted.cjs
 ```
 
-Đặt `CHROME_BIN` theo vị trí Chrome/Chromium trên máy. Hai lượt HTML offline mở đủ 16 trò, đếm các yêu cầu HTTP và lưu ảnh vào `target/`. Test hosting tự mở máy chủ loopback dưới đường dẫn con, kiểm tra tải nén và dự phòng, ngắt mạng, chơi hết một ván ba người, đối chiếu kỷ lục và chơi lại. CI còn đóng gói desktop và chạy Android trên máy ảo.
+Đặt `CHROME_BIN` theo vị trí Chrome/Chromium trên máy. Hai lượt HTML offline mở đủ 17 trò, đếm các yêu cầu HTTP và lưu ảnh vào `target/`. Test hosting tự mở máy chủ loopback dưới đường dẫn con, kiểm tra tải nén và dự phòng, ngắt mạng, chơi hết một ván ba người, đối chiếu kỷ lục và chơi lại. CI còn đóng gói desktop và chạy Android trên máy ảo.
 
 ### Kiểm tra bảo mật
 

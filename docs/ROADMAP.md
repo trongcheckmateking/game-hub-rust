@@ -1,6 +1,6 @@
 # Danh mục 36 trò
 
-Bản 0.4 có **16 trò**. Từ danh mục gốc đã có Pong, Snake Duel, Fuse Yard, xe tăng (#3), Air Hockey (#5), Caro (#7), Phố Hội (#27), Neon Hill (#32) và cờ cá ngựa (#35). Bảy trò bổ sung là Ur Sprint, Bốc sỏi, 15 Tiles, Echo Steps, Beacon Rush, cờ vua và cờ tướng. Mục #33 vẫn dành cho biến thể xe tăng sinh tồn.
+Bản 0.5 có **17 trò**. Từ danh mục gốc đã có Pong, Snake Duel, Fuse Yard, xe tăng (#3), Air Hockey (#5), Caro (#7), Sumo (#9 và #29 cùng dùng một thẻ trò chơi), Phố Hội (#27), Neon Hill (#32) và cờ cá ngựa (#35). Bảy trò bổ sung là Ur Sprint, Bốc sỏi, 15 Tiles, Echo Steps, Beacon Rush, cờ vua và cờ tướng. Mục #33 vẫn dành cho biến thể xe tăng sinh tồn.
 
 Phase 1 có 3 trò. Phase 2 bổ sung 10 trò gồm các game cổ điển và hai biến thể 3P. Phase 3 bổ sung 23 trò, Party theo chuỗi, thành tích theo game và tinh chỉnh giao diện. Số ID giữ nguyên theo đề bài.
 
@@ -15,7 +15,7 @@ Phase 1 có 3 trò. Phase 2 bổ sung 10 trò gồm các game cổ điển và h
 | 6 | 2 | Đua xe top-down | 2 | Hoàn tất các vòng đua |
 | 7 | 2 | Caro / Gomoku | 2 | Xếp năm quân liền nhau |
 | 8 | 2 | Bóng bàn 2D | 2 | Canh thời điểm trả bóng và vị trí nảy |
-| 9 | 2 | Sumo | 2 | Đẩy đối thủ khỏi vòng |
+| 9 | 2 | Sumo | 2 | Đã có trong Sumo · Võ đài gỗ, chế độ 2P |
 | 10 | 2 | Bắn cung đối kháng | 2 | Chọn góc và lực bắn trong đấu trường giả tưởng |
 | 16 | 2 | Đua xe ba người | 3 | Ba vị trí xuất phát, tính thứ hạng |
 | 18 | 2 | Snake ba người | 3 | Xử lý đồng thời ba đường di chuyển |
@@ -34,7 +34,7 @@ Phase 1 có 3 trò. Phase 2 bổ sung 10 trò gồm các game cổ điển và h
 | 26 | 3 | Party lượt nhanh | 4 | Xoay vòng thử thách, cộng điểm cả chuỗi |
 | 27 | 3 | Khu phố đầu tư | 4 | Mua ô đất và thu tiền theo lượt |
 | 28 | 3 | Bài nối màu | 4 | Hot-seat, che bài khi đổi người |
-| 29 | 3 | Sumo Royale | 4 | Trụ lại võ đài thu hẹp |
+| 29 | 3 | Sumo Royale | 4 | Đã có trong Sumo · Võ đài gỗ, chế độ 4P |
 | 30 | 3 | Đập chuột | 4 | Canh phản xạ trên bốn khu vực |
 | 31 | 3 | Bóng né | 2–4 | Ném, né và tính người còn trên sân |
 | 32 | 3 | King of the Hill | 2–4 | Tích thời gian giữ vùng |

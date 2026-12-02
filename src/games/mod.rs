@@ -11,6 +11,7 @@ pub mod market;
 pub mod pong;
 pub mod snake;
 pub mod stones;
+pub mod sumo;
 mod table;
 pub mod tank;
 pub mod tiles;
@@ -208,5 +209,17 @@ pub const CATALOG: &[Entry] = &[
         music: include_bytes!("../../assets/audio/market.wav"),
         rules: [&["A hoặc chạm để gieo. A mua cửa tiệm chưa có chủ hoặc nâng cấp tiệm của mình, B bỏ qua.", "Qua Bến nhận 45 xu. Ghé tiệm đối thủ trả thuê. Hội chợ cho xu, ô phí thu 35 xu.", "Thiếu tiền trả thì phá sản. Người cuối còn lại thắng, hoặc so tiền và giá trị tiệm sau 12 lượt mỗi người."], &["A or tap to roll. A buys an available shop or upgrades your own. B passes.", "Passing the port pays 45. Pay rent at rival shops, earn at fairs, pay 35 on fee spaces.", "Unable to pay means bankruptcy. Last solvent player wins, or compare cash and property after 12 turns each."]],
         factory: || Box::new(market::Market::default()),
+    },
+    Entry {
+        id: "sumo", title: "Sumo · Võ đài gỗ", modes: &[2, 3, 4], era: Era::Traditional, difficulty: 1,
+        art: include_bytes!("../../assets/art/sumo.png"),
+        music: include_bytes!("../../assets/audio/sumo.wav"),
+        rules: [&["Dùng bốn hướng để di chuyển. A lao theo hướng đang nhìn, giữ B để trụ vững.",
+                  "Tâm võ sĩ vượt mép vòng thì bị loại. Vòng thu nhỏ từ giây 12. Người trụ cuối thắng.",
+                  "Còn trụ được +1 cho mỗi đối thủ vừa rơi. Cùng rơi hết hoặc còn nhiều người sau 45 giây thì hòa."],
+                &["Steer with the four directions. A dashes in the facing direction. Hold B to brace.",
+                  "Your center must stay inside the ring. It shrinks after 12 seconds. Last one standing wins.",
+                  "Survivors get +1 per rival out. A simultaneous final exit or multiple survivors at 45s is a draw."]],
+        factory: || Box::new(sumo::Sumo::default()),
     },
 ];
